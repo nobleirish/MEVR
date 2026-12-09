@@ -7,6 +7,10 @@ itself is written in one place only: `project(MEVR VERSION ...)` in `CMakeLists.
 
 ## Unreleased
 
+- **nobleirish's fork: the noble button layout** ([docs/noble-layout.md](docs/noble-layout.md)), on by default: Y reloads, B
+  holds the weapon wheel, the left trigger sends the squad, and the power wheel slows time and casts the power you pick.
+  `[Controls] layout = mevr` gives MEVR's own buttons back. MEVR Setup no longer checks for upstream updates by itself.
+
 ## 0.5.2 (2026-12-06)
 
 - **DLSS in Mass Effect 2 and 3 starts from your render resolution.** Turning DLSS on keeps the game's render resolution as

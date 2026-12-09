@@ -114,7 +114,7 @@ struct Event;
 // `controllers`. The controller-aim branch had {view, setHandAim}; the review-fix branch (commit
 // f95d01d) had {u32 controllerStateSize, setProcessEventCallback}. Version 4 is their merge. So a
 // mod reads nothing past `controllers` from a v3 host: `view` and `setHandAim` only from v4 on.
-inline constexpr int kHostServicesVersion = 52;
+inline constexpr int kHostServicesVersion = 53;
 
 // HostServices::mainMenu's bits (v16).
 inline constexpr std::uint32_t kMainMenuOpen = 1u;   // our main menu is open
@@ -533,7 +533,20 @@ struct HostServices {
     // no points forgets it. Any thread.
     std::uint32_t armShellPointSize = 0;
     void (*setArmShell)(vr::vfx::ArmShellHeader const* header, vr::vfx::ShellPoint const* points, std::uint32_t count) = nullptr;
+
+    // v53 (nobleirish's fork): the noble button layout (core/vr/ButtonLayout; game/ButtonLayout): each game tick the mod says which
+    // physical buttons move to which of its features now (button_layout::kYIsB | kBIsLT | kLTIsY; 0 none). While that wish is
+    // fresh (button_layout::kWishFreshMs) the host moves them in the physical sample it publishes, before the roles' order. Any
+    // thread.
+    void (*setButtonLayout)(std::uint32_t allowed) = nullptr;
 };
+
+// The host's v53 button layout, or null from an older host (the buttons then stay MEVR's own).
+inline auto ButtonLayoutPublisher(HostServices const* host) -> void (*)(std::uint32_t) {
+    return host != nullptr && host->version >= 53 &&
+        host->servicesSize >= offsetof(HostServices, setButtonLayout) + sizeof(HostServices::setButtonLayout)
+        ? host->setButtonLayout : nullptr;
+}
 
 using ArmShellPublish = void (*)(vr::vfx::ArmShellHeader const*, vr::vfx::ShellPoint const*, std::uint32_t);
 // The host's v52 arm shell publisher, or null from an older host (the probe then draws the game's debug lines only).

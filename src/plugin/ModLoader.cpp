@@ -41,6 +41,7 @@
 #include "core/vr/AimRay.hpp"
 #include "core/vr/Controllers.hpp"
 #include "core/vr/Floor.hpp"
+#include "core/vr/ButtonLayout.hpp"
 #include "core/vr/Handedness.hpp"
 #include "core/vr/HostView.hpp"
 #include "core/vr/HudPieces.hpp"
@@ -217,6 +218,10 @@ void HostHapticContinuous(int hand, float amplitude, float frequencyHz, float se
 void HostSetGunHand(int gunInLeft) {
     vr::handedness::SetWish(gunInLeft != 0, GetTickCount64());
 }
+// v53: the mod's wish for the noble button layout (fork), applied to the next samples while fresh.
+void HostSetButtonLayout(std::uint32_t allowed) {
+    vr::button_layout::SetWish(allowed, GetTickCount64());
+}
 void HostFloor(vr::floor::State* out) {
     xr_host::Floor(out);
 }
@@ -234,6 +239,7 @@ HostServices WithRenderer(HostServices services) {
     services.hapticPulseHz = &HostHapticPulseHz;
     services.hapticContinuous = &HostHapticContinuous;
     services.setGunHand = &HostSetGunHand;
+    services.setButtonLayout = &HostSetButtonLayout;
     services.floorStateSize = static_cast<std::uint32_t>(sizeof(vr::floor::State));
     services.floor = &HostFloor;
     // The game's crosshair hidden while the hand reticle stands in for it (game/ScreenReticle; both renderers' layers ask).

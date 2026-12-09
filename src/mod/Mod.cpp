@@ -76,6 +76,7 @@
 #include "game/SquadGaze.hpp"
 #include "game/DanceStage.hpp"
 #include "game/Hair.hpp"
+#include "game/ButtonLayout.hpp"
 #include "game/GunHand.hpp"
 #include "game/HandContact.hpp"
 #include "game/HandAim.hpp"
@@ -1692,6 +1693,7 @@ void PublishStatus() {
 #endif
         full += ", \"handContact\": " + game::hand_contact::StatusJson();
         full += ", \"gunHand\": " + game::gun_hand::StatusJson();
+        full += ", \"buttonLayout\": " + game::button_layout::StatusJson();
         full += ", \"bodyBase\": " + game::body_base::StatusJson();
         full += ", \"hair\": " + game::hair::StatusJson();
         full += ", \"animDriver\": " + game::anim_driver::StatusJson();
@@ -2288,6 +2290,8 @@ MEVR_MOD_API void MevrModTick(float deltaSeconds) {
         // Which hand holds the gun (research/89): after every feature that claims the free hand's squeeze this tick; the host
         // swaps the hands in its next sample while the gun is in the left.
         game::gun_hand::Tick(deltaSeconds, {GunHandPublisher(gHost)});
+        // The noble button layout (fork): which physical buttons the host moves for the next sample, after every left-hand claim.
+        game::button_layout::Tick(deltaSeconds, {ButtonLayoutPublisher(gHost), ActionMenuOpen() || ActionCalibrating()});
         if (gPowerVfxOn) {
             if (game::power_vfx::WatchesGame()) {
                 EnsureCallFunctionHook();  // the charge's phases come through script calls (BioPowerScript.StartPhase)
@@ -2626,6 +2630,7 @@ MEVR_MOD_API void MevrModShutdown() {
     game::gun_kick::Shutdown();
     game::hand_contact::Shutdown();
     game::gun_hand::Shutdown({GunHandPublisher(gHost)});
+    game::button_layout::Shutdown({ButtonLayoutPublisher(gHost), false});
     game::anim_driver::Shutdown();
     game::squad_gaze::Shutdown();
     game::dance_stage::Shutdown();

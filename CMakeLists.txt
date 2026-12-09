@@ -503,7 +503,9 @@ set(MEVR_MOD_SOURCES
     src/core/vr/GameMenuRequest.hpp
     src/core/vr/Controllers.cpp
     src/core/vr/Handedness.cpp
+    src/core/vr/ButtonLayout.cpp
     src/core/vr/Handedness.hpp
+    src/core/vr/ButtonLayout.hpp
     src/core/vr/GunHand.cpp
     src/core/vr/GunHand.hpp
     src/core/vr/Controllers.hpp
@@ -773,6 +775,7 @@ set(MEVR_MOD_SOURCES
     src/game/CollarCap.hpp
     src/game/HandContact.hpp
     src/game/GunHand.cpp
+    src/game/ButtonLayout.cpp
     src/game/GunHand.hpp
     src/game/HandsTrace.cpp
     src/game/HandsTrace.hpp
@@ -997,7 +1000,9 @@ set(MEVR_HALCYON_HOST_SOURCES
     src/core/vr/GameMenuRequest.hpp
     src/core/vr/Controllers.cpp
     src/core/vr/Handedness.cpp
+    src/core/vr/ButtonLayout.cpp
     src/core/vr/Handedness.hpp
+    src/core/vr/ButtonLayout.hpp
     src/core/vr/Controllers.hpp
     src/core/vr/Floor.hpp
     src/core/vr/FrameProbe.cpp
@@ -1375,6 +1380,7 @@ function(mevr_add_plugin game)
             src/game/GamepadMapping.cpp src/game/GamepadMapping.hpp
             src/core/vr/Controllers.cpp src/core/vr/Controllers.hpp src/core/xr/Input.cpp src/core/xr/Input.hpp
             src/core/vr/Handedness.cpp src/core/vr/Handedness.hpp   # the gun in either hand: the sample in role order (research/89)
+            src/core/vr/ButtonLayout.cpp src/core/vr/ButtonLayout.hpp   # the noble layout: physical buttons moved (fork)
             src/plugin/Renderer.hpp src/plugin/RendererLe2.cpp
             # The motion controllers as the game's pad with the mod's flags (plugin/PadMerge, LE1's mapping).
             src/plugin/PadMerge.cpp src/plugin/PadMerge.hpp
@@ -1476,6 +1482,7 @@ function(mevr_add_plugin game)
             src/plugin/Upscale.cpp src/plugin/Upscale.hpp src/core/vr/Upscale.cpp src/core/vr/Upscale.hpp ${MEVR_FSR_EMBEDDED}
             src/game/GamepadMapping.cpp src/core/vr/Controllers.cpp src/core/xr/Input.cpp src/core/xr/Floor.cpp
             src/core/vr/Handedness.cpp src/core/vr/Handedness.hpp   # the gun in either hand: the sample in role order (research/89)
+            src/core/vr/ButtonLayout.cpp src/core/vr/ButtonLayout.hpp   # the noble layout: physical buttons moved (fork)
             src/core/vr/Haptics.cpp src/core/vr/FloorLock.cpp src/core/vr/Calibration.cpp src/core/vr/Comfort.cpp
             src/core/vr/CombatStance.cpp   # the constant eye (MevrSeams::ConstantFpEye, research/38 B)
             src/core/vr/AimRay.cpp src/core/vr/HostView.cpp src/core/vr/ImageConvert.cpp src/core/vr/LayerComposite.cpp
@@ -1939,6 +1946,7 @@ if (MEVR_BUILD_TESTS)
         tests/HandContactTests.cpp
         tests/ContactShapesTests.cpp
         tests/GunHandTests.cpp
+        tests/ButtonLayoutTests.cpp
         tests/ForearmTwistTests.cpp
         tests/ClipTests.cpp
         tests/LocomotionTests.cpp
@@ -1988,6 +1996,7 @@ if (MEVR_BUILD_TESTS)
         src/core/ik/ContactShapes.cpp
         src/core/ik/HandMirror.cpp
         src/core/vr/Handedness.cpp
+        src/core/vr/ButtonLayout.cpp
         src/core/vr/GunHand.cpp
         src/core/ik/Clip.cpp
         src/core/ik/Locomotion.cpp

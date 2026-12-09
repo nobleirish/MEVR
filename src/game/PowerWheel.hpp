@@ -49,6 +49,8 @@ void AdjustPad(gamepad::Options& options);
 bool IsOpen();
 // Open, or a left trigger or grip used in it still held: the squad's trigger and the left hand's other uses stand down.
 bool OwnsLeftHand();
+// The left trigger is the biotics' focus or First Aid's press now, or would be at a pull (the noble layout leaves it alone then).
+bool LeftTriggerClaimed();
 // `mevr powerwheel [open|close|pick <n>|hand <x> <y>|equip|roster]`: the wheel without tracked controllers (tests).
 std::string Console(std::string_view args);
 // Snapshot JSON ("powerWheel"), heartbeat line.

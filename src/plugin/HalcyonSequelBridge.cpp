@@ -30,6 +30,7 @@
 #include "core/vr/CombatStance.hpp"
 #include "core/vr/ConversationWorld.hpp"
 #include "core/vr/Controllers.hpp"
+#include "core/vr/ButtonLayout.hpp"
 #include "core/vr/Handedness.hpp"
 #include "core/vr/HostView.hpp"
 #include "core/vr/InteractLabel.hpp"
@@ -563,7 +564,9 @@ void OnFrameBegun(void* session, void* space, std::int64_t predictedDisplayTime)
     mevr::vr::handedness::NotePublished(gunInLeft);
     mevr::vr::controllers::State const published = mevr::host::menus_le2::OnFrameBegun(xrSession, xrSpace, time, live, state, focused);
     sb::StepRecenterClick(published);  // ME1's double-click recenter (T43), on the physical sample, before the roles' order
-    mevr::vr::controllers::Publish(mevr::vr::handedness::ToRoles(published, gunInLeft));
+    // The noble layout's moved buttons (fork; core/vr/ButtonLayout): on the physical sample, while the mod's wish is fresh.
+    mevr::vr::controllers::Publish(
+        mevr::vr::handedness::ToRoles(mevr::vr::button_layout::ApplyWish(published, GetTickCount64()), gunInLeft));
     if (mevr::host::xr_host::InputReady() && !sb::gToldFirstSync) {
         sb::gToldFirstSync = true;
         mevr::log::Info("{}: first controller sync (session {}focused)", sb::game::Get().log, focused ? "" : "not ");

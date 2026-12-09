@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: MIT
+# nobleirish's fork: the players' package for all three games (LE1, LE2, LE3) with the noble button layout, on every push to
+# main and on demand. The zip is kept as this run's artifact (Actions > the run > Artifacts). Same steps as release.yml's build,
+# without the tag, the signing or the publishing.
+name: Noble build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: noble-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Package LE1, LE2 and LE3
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+          lfs: false
+          fetch-depth: 0
+
+      - name: Submodules the players' build needs (not LExSDKv2)
+        run: git submodule update --init --depth 1 external/OpenXR-SDK external/RmlUi external/freetype
+
+      - name: NVIDIA DLSS SDK v310.9.16
+        uses: actions/checkout@v4
+        with:
+          repository: NVIDIA/DLSS
+          ref: 9981c6350dc58c0ce21f024fd65e31e851c31689
+          path: reference/nvidia-dlss
+          persist-credentials: false
+
+      - name: Fixed foveated DLSS v0.7.0
+        uses: actions/checkout@v4
+        with:
+          repository: ClarkCheekyKent/CheekyFoveatedDLSS
+          ref: 02545c5e2c30a84e207d119e50aab09a96a102db
+          path: reference/cheeky-dlss
+          persist-credentials: false
+
+      - name: Python (the checks and two ctest tests)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Pillow (tools/qa-le2's capture test reads PNGs)
+        run: python -m pip install --disable-pip-version-check pillow
+
+      - name: Build, test and package
+        shell: pwsh
+        run: ./tools/package-release.ps1 -Games LE1,LE2,LE3 -NoCockpit -NoRig -Zip
+
+      - name: Keep the package
+        uses: actions/upload-artifact@v4
+        with:
+          name: MEVR-noble-${{ github.run_number }}
+          path: |
+            dist/MEVR-*.zip
+            dist/MEVR-*-SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Keep the test log of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-log
+          path: build-mono/Testing/Temporary/
+          if-no-files-found: ignore
+          retention-days: 14

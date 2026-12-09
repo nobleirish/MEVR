@@ -15,6 +15,7 @@
 #include "core/vr/Controllers.hpp"
 #include "core/vr/Floor.hpp"
 #include "core/vr/FrameProbe.hpp"
+#include "core/vr/ButtonLayout.hpp"
 #include "core/vr/Handedness.hpp"
 #include "core/vr/Haptics.hpp"
 #include "core/vr/HostView.hpp"
@@ -259,6 +260,7 @@ void OnFrameBegun(void* session, void* space, std::int64_t predictedDisplayTime)
     // took the physical sample. The mod asks for it only with a gun out on foot (game/GunHand), so the Mako's lever and stick,
     // menus and scenes keep their sides; a wish older than 1.5 s (a load, the mod reloading) is dropped.
     bool const gunInLeft = mevr::vr::handedness::Wanted(GetTickCount64());
+    published = mevr::vr::button_layout::ApplyWish(published, GetTickCount64());  // the noble layout (fork), on the physical sample
     published = mevr::vr::handedness::ToRoles(published, gunInLeft);
     mevr::vr::handedness::NotePublished(gunInLeft);
     mevr::vr::controllers::Publish(published);

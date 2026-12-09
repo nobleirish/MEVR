@@ -19,6 +19,7 @@
 #include "engine/SettingsFile.hpp"
 #include "game/ArmFxProbe.hpp"
 #include "game/BioticCharge.hpp"
+#include "game/ButtonLayout.hpp"
 #include "game/ConsoleRequest.hpp"
 #include "game/HeadTracking.hpp"
 #include "game/Le3Powers.hpp"
@@ -1019,6 +1020,58 @@ void RefreshRoster(ue3::Object* pawn, bool includeUnlearned, bool resetPage) {
 pw::View gView;
 bool gPadOn = false;          // on foot with the wheel on: X is the wheel's
 bool gHeldAfter = false;      // a left trigger, grip or X used in it is still held after it closed
+
+// ---- nobleirish's fork: the noble layout's slowed time and the cast on the pick (game/ButtonLayout) ----------------------------
+double gDirectUntil = -1.0;  // castOnPick: the power just picked is cast at the first ready tick before this (gClock)
+std::string gDirectName;
+ue3::FieldRef gSlowWorldInfo{"Engine.Actor", "WorldInfo", ue3::kEveryGame};
+ue3::FieldRef gSlowDilation{"Engine.WorldInfo", "TimeDilation", ue3::kEveryGame};
+ue3::Object* gSlowWorld = nullptr;  // the world whose time the open wheel slowed
+float gSlowWas = 1.0f;              // its speed before
+float gSlowSet = 1.0f;              // the speed written
+std::uint64_t gSlowCount = 0;
+
+// The world's speed back, if it's still the one slowed and nobody changed it since.
+void RestoreSlowTime(ue3::Object* pawn) {
+    if (gSlowWorld == nullptr) {
+        return;
+    }
+    ue3::Object* const world = pawn != nullptr ? gSlowWorldInfo.Read<ue3::Object*>(pawn).value_or(nullptr) : nullptr;
+    if (world == gSlowWorld && ue3::runtime::IsAlive(world)) {
+        if (float* const d = gSlowDilation.In<float>(world); d != nullptr && *d == gSlowSet) {
+            *d = gSlowWas > 0.0f && gSlowWas <= 4.0f ? gSlowWas : 1.0f;
+            write_journal::Wrote("PowerWheel.TimeDilation", d, sizeof(float));
+            log::Info("power wheel: time back to {:.2f}", *d);
+        }
+    }
+    gSlowWorld = nullptr;
+}
+
+// While the wheel is open (noble layout): the world at [Controls] slowTime.
+void TickSlowTime(ue3::Object* pawn, bool open) {
+    float const speed = button_layout::SlowTime();
+    if (!open || speed >= 0.999f || pawn == nullptr) {
+        RestoreSlowTime(pawn);
+        return;
+    }
+    ue3::Object* const world = gSlowWorldInfo.Read<ue3::Object*>(pawn).value_or(nullptr);
+    float* const d = world != nullptr ? gSlowDilation.In<float>(world) : nullptr;
+    if (d == nullptr) {
+        return;
+    }
+    if (gSlowWorld != world) {
+        RestoreSlowTime(pawn);
+        gSlowWorld = world;
+        gSlowWas = *d;
+        ++gSlowCount;
+        log::Info("power wheel: time slowed to {:.2f} while the wheel is open (it ran at {:.2f})", speed, gSlowWas);
+    }
+    if (*d != speed) {
+        *d = speed;
+        gSlowSet = speed;
+        write_journal::Wrote("PowerWheel.TimeDilation", d, sizeof(float));
+    }
+}
 std::string gWhy = "not started";
 std::string gEquipped;        // the label last equipped
 std::string gLastEvent;
@@ -2947,6 +3000,13 @@ void TickLock(Link const& link, vr::host_view::State const& view, vr::controller
         return;
     }
     gLockWhy = "ready";
+    // The noble layout's cast on the pick (fork): the power just picked from the wheel goes now, as a push would send it, with the
+    // arm counted as raised so the lock scans from the hand, the gun and the gaze.
+    bool const direct = gDirectUntil >= gClock;
+    if (gDirectUntil >= 0.0 && !direct) {
+        log::Info("power wheel: {} picked but not ready within 1 s: equipped only", gDirectName);
+        gDirectUntil = -1.0;
+    }
     pw::SelfGesture const gesture = gSelfGestures ? GestureFor(*ready) : pw::SelfGesture::None;
     if (gSelfPower != ready->label) {
         if (gSelfCast.reaching && !gSelfCast.reported) {
@@ -2962,7 +3022,7 @@ void TickLock(Link const& link, vr::host_view::State const& view, vr::controller
     // The arm raised: the hand ahead of the eyes (as seen flat).
     XrVector3f const forwardFlat = HeadForwardFlat(view.head.orientation);
     float const reach = (aim.position.x - view.head.position.x) * forwardFlat.x + (aim.position.z - view.head.position.z) * forwardFlat.z;
-    bool const raised = !hand || reach >= s.reachM;
+    bool const raised = !hand || reach >= s.reachM || direct;
     double const upm = frame->unitsPerMeter > 0.0 ? frame->unitsPerMeter : engine::kUnitsPerMeter;
     engine::UnrealVector const origin = engine::ToWorld(*frame, aim.position);
     engine::UnrealVector const direction = engine::OrientationToWorld(*frame, aim.orientation).forward;
@@ -3019,6 +3079,11 @@ void TickLock(Link const& link, vr::host_view::State const& view, vr::controller
 
     // The push: an open left hand (no grip: a grenade's throw or a squad order's point isn't a cast), the arm raised.
     bool pushed = pushAsked;
+    if (direct) {
+        pushed = true;
+        gDirectUntil = -1.0;
+        log::Info("power wheel: {}: cast on the pick", ready->info->name);
+    }
     if (gPushMarkedUntil > 0.0) {
         if (locked == nullptr && gSought.pawn != nullptr && !gSought.seen.visible) {
             pushed = true;
@@ -3050,7 +3115,7 @@ void TickLock(Link const& link, vr::host_view::State const& view, vr::controller
             gPushHeldReach = 0.0f;
         }
     }
-    if (pushed && gesture == pw::SelfGesture::None) {
+    if (pushed && (gesture == pw::SelfGesture::None || direct)) {
         ++gPushes;
         if (!ready->enabled) {
             Refuse(link, std::format("{} can't be cast now (the game says it's unavailable: suppressed, or not with the weapon in hand)",
@@ -3111,7 +3176,7 @@ void TickLock(Link const& link, vr::host_view::State const& view, vr::controller
                 }
                 break;
             case pw::Aim::None:
-                if (gSelfGestures && GestureFor(*ready) != pw::SelfGesture::None) {
+                if (gSelfGestures && GestureFor(*ready) != pw::SelfGesture::None && !direct) {
                     tried = false;
                     Refuse(link, std::format("{} isn't pushed: {} casts it", ready->info->name,
                         pw::Name(GestureFor(*ready))));
@@ -3543,6 +3608,11 @@ void Tick(double deltaSeconds, Link const& link) {
             Power const& equipped = gRoster[static_cast<std::size_t>(gMachine.equipped)];
             Equip(controller, equipped);
             gLastEvent = std::string("equipped ") + equipped.info->name;
+            if (button_layout::CastOnPick() && !pw::IsNoPower(equipped.info->label) && !IsBiotics(equipped)) {
+                gDirectUntil = gClock + 1.0;  // the noble layout (fork): cast it now, at what the hands point at
+                gDirectName = equipped.info->name;
+                log::Info("power wheel: {} picked: cast on the pick ([Controls] castOnPick)", gDirectName);
+            }
             // How to cast it, on a card where the wheel was: the first coachTimes equips of each power this session (not No power).
             pw::Coach const kind = pw::IsNoPower(equipped.info->label) ? pw::Coach::None
                 : IsBiotics(equipped) ? (gBiotics ? pw::Coach::Biotics : pw::Coach::None)
@@ -3591,6 +3661,7 @@ void Tick(double deltaSeconds, Link const& link) {
         bool const still = controllers.active && (left.trigger > 0.2f || left.squeeze > 0.2f || left.primary);
         gHeldAfter = still;
     }
+    TickSlowTime(pawn, gMachine.open && onFoot && !link.menuOpen);  // the noble layout's slowed time (fork)
 
     // The how-to-cast card goes at the cast, after kCoachS, at the next opening, or off foot.
     if (gCoach.kind != pw::Coach::None) {
@@ -3727,6 +3798,10 @@ bool IsOpen() {
 
 bool OwnsLeftHand() {
     return gMachine.open || gHeldAfter || gBioTriggerOwned || gChestTriggerOwned;
+}
+
+bool LeftTriggerClaimed() {
+    return gBioTriggerArmed || gBioTriggerOwned || gChestTriggerArmed || gChestTriggerOwned;
 }
 
 std::string Console(std::string_view args) {
@@ -4084,6 +4159,12 @@ void LogStats() {
 }
 
 void Shutdown(Link const& link) {
+    if (gSlowWorld != nullptr && ue3::runtime::Up()) {
+        ue3::Object* const controller = player::Controller();
+        RestoreSlowTime(controller != nullptr ? player::BioPawn(controller) : nullptr);
+    }
+    gSlowWorld = nullptr;
+    gDirectUntil = -1.0;
     if (link.publishLock != nullptr) {
         pw::LockView none;
         link.publishLock(&none);
