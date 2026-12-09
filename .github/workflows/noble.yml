@@ -20,7 +20,7 @@ jobs:
   package:
     name: Package LE1, LE2 and LE3
     runs-on: windows-2022
-    timeout-minutes: 120
+    timeout-minutes: 240
     steps:
       - name: Check out
         uses: actions/checkout@v4
