@@ -56,11 +56,12 @@ jobs:
       - name: Pillow (tools/qa-le2's capture test reads PNGs)
         run: python -m pip install --disable-pip-version-check pillow
 
+      # -NoAudio: fetching OpenAL Soft from openal-soft.org hung a run for 30 minutes (ME1 3D audio only; the sequels have none).
       # Three ctests need the owner's machine (an installed build, the scene predictor's exe, a shader compiler run) and fail on
       # a runner whatever the change: the package is built without ctest, and the rest run in their own step after it.
       - name: Build and package
         shell: pwsh
-        run: ./tools/package-release.ps1 -Games LE1,LE2,LE3 -NoCockpit -NoRig -Zip -SkipTests
+        run: ./tools/package-release.ps1 -Games LE1,LE2,LE3 -NoCockpit -NoRig -NoAudio -Zip -SkipTests
 
       - name: Tests (those a runner can run)
         continue-on-error: true
