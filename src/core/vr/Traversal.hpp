@@ -90,6 +90,11 @@ struct Settings {
     bool stepTo = true;
     float stepReachM = 1.5f;
     float stepFacingDeg = 60.0f;
+    // ME2's climb up out of cover (nobleirish's fork, 2026-12-10): ME2's CanPerformClimb refuses every climb out of cover (no flag
+    // like the mantle's m_bCanMantleOutsideOfCover; the owner's headset run: 200 asks, never a climb), so with forceClimb a climb-up
+    // slot counts as admitted when the game's own distance and facing rules hold (the pawn within m_fClimbMantleDistanceThreshold,
+    // the head's facing within m_fClimbMantleFaceAngleThreshold) and the double A calls ClimbCover itself.
+    bool forceClimb = true;
 };
 
 // ---- The press rule ------------------------------------------------------------------------------------------------------------

@@ -7,6 +7,10 @@ itself is written in one place only: `project(MEVR VERSION ...)` in `CMakeLists.
 
 ## Unreleased
 
+- **ME2: climbing up out of cover** (nobleirish's fork, `[Traversal] forceClimb = 1`): ME2's own CanPerformClimb refuses every climb
+  up out of cover, so the double A at a 'Climb up' cue never climbed. The game's distance and facing rules now admit it and the
+  double A calls the game's ClimbCover; `traversal:` logs say whether the game's climb began.
+
 - **nobleirish's fork: the noble button layout** ([docs/noble-layout.md](docs/noble-layout.md)), on by default: Y reloads, B
   holds the weapon wheel, the left trigger sends the squad, and the power wheel slows time and casts the power you pick.
   `[Controls] layout = mevr` gives MEVR's own buttons back. MEVR Setup no longer checks for upstream updates by itself.

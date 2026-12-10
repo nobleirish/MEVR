@@ -102,7 +102,7 @@ result), asks `CanPerformMantle` each 0.05 s with the slot's facing and vaults a
 the pawn 0.32-0.36 m, the view 0.27 m); the player's stick past 0.3, 1 s without getting nearer or 4 s end it; comfort's vignette
 counts it as walking; `stepTo = 0` off. **The cue is on by default** (`cue = 1`): it shows exactly where a double A would act
 (logged with why at each change). ME2's camera stays level and smooth through it; `view = level` and `mask = vignette | blink`
-are options, off by default. Fixture: Save 4's spaceport, `tools/le2-halcyon-run/vault.ps1`; the owner's barrier
+are options, off by default. **Climb up** (fork, 2026-12-10): ME2's `CanPerformClimb` refuses every climb out of cover, so `[Traversal] forceClimb = 1` (default) admits a climb-up slot by the game's own distance and facing thresholds and the double A calls `ClimbCover`. Fixture: Save 4's spaceport, `tools/le2-halcyon-run/vault.ps1`; the owner's barrier
 (`CoverLink_5` slot 1) through `smoke-owner-save.ps1`'s barrier phase and `mevr traversal place CoverLink_5 1 1.2`;
 `mevr traversal slots | near | place | go | pause | trace ...`; logs `traversal:`, `traversal cue:`.
 **ME3's double A** (lanes BETA7 and BETA8, research/81 sections 9.8 and 9.9; `game/Le3Traversal.cpp`, the shared rules

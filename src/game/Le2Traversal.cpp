@@ -112,7 +112,8 @@ struct Near {
     std::optional<double> headDot;  // the head's facing on it, when the game was asked with the head's ([Traversal] facing = head)
     bool asDrawn = false;     // the game was asked with the weapon away as if drawn ([Traversal] holstered)
     bool asked = false;
-    bool admitted = false;    // CanPerformMantle / CanPerformClimb said yes
+    bool admitted = false;    // CanPerformMantle / CanPerformClimb said yes (or, with [Traversal] forceClimb, our climb rule)
+    bool forced = false;      // admitted by [Traversal] forceClimb, not the game
     double askedAt = -1e9;
     int loggedSlot = -2;
     bool loggedAdmitted = false;
@@ -750,6 +751,18 @@ void UpdateNear(ue3::Object* pc, ue3::Object* pawn, double now) {
         std::optional<bool> const yes = GameAdmits(pc, s);
         gNear.asked = yes.has_value();
         gNear.admitted = yes.value_or(false);
+        gNear.forced = false;
+        // ME2 refuses every climb up out of cover (fork, [Traversal] forceClimb): the game's own distance and facing rules, the
+        // facing the head's (the commit turns the pawn to the slot), decide instead.
+        if (!gNear.admitted && gNear.asked && s.kind == tv::Kind::ClimbUp && gSettings.forceClimb) {
+            float const within = gMantleDistance.Read<float>(pc).value_or(50.0f);
+            float const face = gMantleFace.Read<float>(pc).value_or(0.7f);
+            double const dot = gNear.headDot.value_or(gNear.facingDot);
+            if (gNear.distanceM * upm <= within && dot >= face) {
+                gNear.admitted = true;
+                gNear.forced = true;
+            }
+        }
         ++gCounters.admitAsks;
         gCounters.admitYes += gNear.admitted ? 1u : 0u;
     }
@@ -770,7 +783,7 @@ void UpdateNear(ue3::Object* pc, ue3::Object* pawn, double now) {
                   "the game {} ({}: within {:.0f} uu, dot >= {:.2f}, the landing clear){}{}",
             s.name, tv::Name(s.kind), s.target.empty() ? std::string() : " over to " + s.target, gNear.distanceM,
             std::acos(std::clamp(gNear.facingDot, -1.0, 1.0)) * 180.0 / kPi, gNear.facingDot,
-            !gNear.asked ? "can't be asked" : gNear.admitted ? "admits it" : "refuses it",
+            !gNear.asked ? "can't be asked" : gNear.forced ? "refuses it out of cover, so [Traversal] forceClimb admits it" : gNear.admitted ? "admits it" : "refuses it",
             s.kind == tv::Kind::ClimbUp ? "CanPerformClimb" : "CanPerformMantle", distance, face, asked,
             SelectedForUse(pc) != nullptr ? "; A would use " + ShortName(SelectedForUse(pc)) + " first" : std::string());
     }
@@ -1054,7 +1067,12 @@ void TickStep(ue3::Object* pc, ue3::Object* pawn, double now, Link const& link, 
     double const fromPawn = tv::LengthXY(s.at - V(*at)) / 100.0;
     if (now - gStepAskedAt >= 0.05) {
         gStepAskedAt = now;
-        gStepAdmitted = GameAdmits(pc, s, s.yaw).value_or(false);  // facing the slot: the commit turns the pawn to it
+        std::optional<bool> const yes = GameAdmits(pc, s, s.yaw);  // facing the slot: the commit turns the pawn to it
+        gStepAdmitted = yes.value_or(false);
+        // ME2's climb up out of cover ([Traversal] forceClimb, fork): facing the slot, the game's distance rule alone.
+        if (!gStepAdmitted && yes && s.kind == tv::Kind::ClimbUp && gSettings.forceClimb) {
+            gStepAdmitted = tv::Length(s.at - V(*at)) <= gMantleDistance.Read<float>(pc).value_or(50.0f);
+        }
     }
     vr::controllers::State const controllers = vr::controllers::Latest();
     double const own = controllers.active ? std::hypot(controllers.left.stickX, controllers.left.stickY) : 0.0;

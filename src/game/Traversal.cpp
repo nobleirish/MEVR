@@ -80,6 +80,7 @@ void RefreshSettings() {
     if (auto const v = number("stepTo")) s.stepTo = *v != 0.0;
     if (auto const v = number("stepReachM")) s.stepReachM = static_cast<float>(std::clamp(*v, 0.3, 3.0));
     if (auto const v = number("stepFacingDeg")) s.stepFacingDeg = static_cast<float>(std::clamp(*v, 10.0, 90.0));
+    if (auto const v = number("forceClimb")) s.forceClimb = *v != 0.0;
     if (gViewOverride) s.view = *gViewOverride;
     if (gMaskOverride) s.mask = *gMaskOverride;
     if (gCueOverride) s.cue = *gCueOverride;
@@ -87,10 +88,10 @@ void RefreshSettings() {
     if (gCommitOverride) s.commit = *gCommitOverride;
     std::string const text = std::format("enabled {}, commit {} (the double A, {:.2f} s), cue {}, view {}, mask {} (vignette {:.2f}, blink {:.2f}/{:.2f}/{:.2f} s), "
                                          "settle {:.2f} s, reach {:.1f} m, facing {}, holstered {}, step to the vault {} (within {:.1f} m, "
-                                         "{:.0f} deg)",
+                                         "{:.0f} deg), force the climb up {}",
         s.enabled ? 1 : 0, s.commit ? 1 : 0, s.doubleTapS, s.cue ? 1 : 0, tv::Name(s.view), tv::Name(s.mask), s.vignetteStrength, s.blinkInS,
         s.blinkHoldS, s.blinkOutS, s.settleS, s.reachM, s.headFacing ? "head" : "pawn", s.holstered ? 1 : 0, s.stepTo ? 1 : 0,
-        s.stepReachM, s.stepFacingDeg);
+        s.stepReachM, s.stepFacingDeg, s.forceClimb ? 1 : 0);
     if (text != gSettingsText) {
         gSettingsText = text;
         log::Info("traversal: [Traversal] {}", text);
